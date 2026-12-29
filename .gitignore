@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Speech models (download with scripts/download_models.sh)
+/assets/models/*.onnx
+/assets/models/*.txt
