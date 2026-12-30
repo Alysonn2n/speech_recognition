@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:speech_flutter/src/pages/record_widget.dart';
+import 'package:speech_flutter/src/screen/record_screen.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+
 import 'src/utils/request_permissions.dart';
 
 void main() {
+  FlutterForegroundTask.initCommunicationPort();
   runApp(const MyApp());
   listenForPermissions();
 }
@@ -33,7 +36,7 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const Scaffold(body: Center(child: RecordWidget())),
+      home: const RecordScreen(),
     );
   }
 }

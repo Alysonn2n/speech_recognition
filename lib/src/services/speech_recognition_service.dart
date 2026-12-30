@@ -27,6 +27,7 @@ class SpeechRecognitionService {
   SendPort? _workerPort;
   ReceivePort? _fromWorker;
   Future<void>? _initializing;
+  final List<Completer<void>> _pendingFlushes = [];
 
   Stream<String> get transcriptions => _transcriptions.stream;
 
@@ -40,12 +41,28 @@ class SpeechRecognitionService {
     port.send(TransferableTypedData.fromList([pcm16]));
   }
 
-  void flush() => _workerPort?.send(_flush);
+  Future<void> flush() {
+    final port = _workerPort;
+    if (port == null) return Future.value();
+    final done = Completer<void>();
+    _pendingFlushes.add(done);
+    port.send(_flush);
+    return done.future.timeout(
+      const Duration(seconds: 15),
+      onTimeout: () {
+        _pendingFlushes.remove(done);
+      },
+    );
+  }
 
   Future<void> dispose() async {
     _workerPort?.send(_close);
     _workerPort = null;
     _fromWorker?.close();
+    for (final pending in _pendingFlushes) {
+      if (!pending.isCompleted) pending.complete();
+    }
+    _pendingFlushes.clear();
     await _transcriptions.close();
   }
 
@@ -61,6 +78,8 @@ class SpeechRecognitionService {
         ready.complete(message);
       } else if (message is String && message.isNotEmpty) {
         _transcriptions.add(message);
+      } else if (message is List && message.first == _flushed) {
+        if (_pendingFlushes.isNotEmpty) _pendingFlushes.removeAt(0).complete();
       } else if (message is List && message.first == _error) {
         final error = StateError(message[1] as String);
         if (!ready.isCompleted) {
@@ -98,6 +117,7 @@ class SpeechRecognitionService {
 
 const _flush = 'flush';
 const _close = 'close';
+const _flushed = 'flushed';
 const _error = 'error';
 
 class _WorkerArgs {
@@ -201,6 +221,7 @@ void _recognitionWorker(_WorkerArgs args) {
       transcribeReadySegments();
       vad.reset();
       pending = Float32List(0);
+      toMain.send([_flushed]);
     } else if (message == _close) {
       vad.free();
       recognizer.free();

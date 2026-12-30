@@ -49,7 +49,7 @@ class RecorderService {
     await _recorder.stop();
     await _audioSubscription?.cancel();
     _audioSubscription = null;
-    _recognizer.flush();
+    await _recognizer.flush();
   }
 
   Future<void> dispose() async {
