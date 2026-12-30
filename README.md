@@ -1,6 +1,6 @@
 # speech_flutter
 
-A new Flutter project.
+Playing with Native Speech Recognition
 
 ## Getting Started
 
